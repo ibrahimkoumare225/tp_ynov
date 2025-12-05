@@ -1,0 +1,29 @@
+.nav-animated {
+    position: relative;
+    transition: color 0.3s ease-in-out;
+}
+
+.nav-animated::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 0%;
+    background: white;
+    transition: width 0.25s ease-in-out;
+}
+
+.nav-animated:hover::after {
+    width: 100%;
+}
+
+.dropdown-menu {
+    animation: fadeIn 0.2s ease-in-out;
+    border-radius: 12px;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

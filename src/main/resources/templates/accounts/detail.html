@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Comptes du client</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}" />
+    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <link rel="stylesheet" href="navbar.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<body class="bg-light">
+
+<div th:replace="~{fragments/navbar::navbar}"></div>
+
+<div class="container mt-5"
+     x-data="page()"
+     x-init="customerId = $el.dataset.customerId; loadData()"
+     th:attr="data-customer-id=${customerId}">
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4>
+                Comptes de <strong
+                    x-text="customer ? customer.firstName + ' ' + customer.lastName : 'Chargement...'"></strong>
+            </h4>
+            <a href="/list-customer" class="btn btn-light btn-sm">Retour</a>
+        </div>
+
+        <div class="card-body">
+
+            <!-- ERREUR -->
+            <div x-show="error" class="alert alert-danger text-center" x-text="error"></div>
+
+            <!-- CHARGEMENT -->
+            <div x-show="loading" class="text-center py-5">
+                <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;"></div>
+                <p class="mt-3 fs-5">Chargement des données...</p>
+            </div>
+
+            <!-- COMPTES -->
+            <div x-show="!loading && !error">
+                <div class="row g-4 mb-5">
+                    <template x-for="acc in accounts" :key="acc.id">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card border-success shadow h-100">
+                                <div class="card-body text-center">
+                                    <h5 class="text-success" x-text="acc.nom"></h5>
+
+                                    <!-- ✅ FIX balance undefined -->
+                                    <h2 class="text-dark fw-bold"
+                                        x-text="(acc.balance ?? 0).toFixed(2) + ' €'"></h2>
+
+                                    <span class="badge bg-success fs-6" x-text="acc.type"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div x-show="accounts.length === 0" class="text-center py-5">
+                    <h5 class="text-muted">Aucun compte pour ce client</h5>
+                </div>
+            </div>
+
+            <hr class="my-5">
+
+            <!-- FORMULAIRE -->
+            <h4 class="text-success mb-4">Créer un nouveau compte</h4>
+
+            <form @submit.prevent="createAccount()" class="row g-4">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">Nom du compte</label>
+                    <input type="text"
+                           class="form-control form-control-lg"
+                           placeholder="Ex: Livret A, Compte Courant..."
+                           x-model="form.nom"
+                           required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Type</label>
+                    <select class="form-select form-select-lg" x-model="form.type" required>
+
+                        <!-- ✅ FIX valeur exacte de l'enum -->
+                        <option value="COURANT">Compte Courant</option>
+                        <option value="LIVRET_A">Livret_A</option>
+                        <option value="PEA">PEA</option>
+
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Solde initial (€)</label>
+                    <input type="number"
+                           step="0.01"
+                           min="0"
+                           class="form-control form-control-lg"
+                           x-model.number="form.balance"
+                           value="0">
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit"
+                            class="btn btn-success btn-lg w-100"
+                            :disabled="!form.nom || form.nom.trim() === '' || creating">
+                        <span x-show="creating" class="spinner-border spinner-border-sm me-2"></span>
+                        Créer le compte
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    function page() {
+        return {
+            customerId: null,
+            customer: null,
+            accounts: [],
+            loading: true,
+            creating: false,
+            error: null,
+
+            form: {
+                nom: '',
+                type: 'COURANT',
+                balance: 0
+            },
+
+            getAuthHeaders() {
+                const token = localStorage.getItem("jwt");
+                if (!token) {
+                    window.location.href = "/login";
+                    return {};
+                }
+                return { "Authorization": "Bearer " + token };
+            },
+
+            async loadData() {
+                this.loading = true;
+                this.error = null;
+
+                try {
+                    const headers = this.getAuthHeaders();
+
+                    const [custRes, accRes] = await Promise.all([
+                        fetch(`/api/customers/${this.customerId}`, {headers}),
+                        fetch(`/api/customers/${this.customerId}/accounts`, {headers})
+                    ]);
+
+                    if (!custRes.ok) throw new Error(`Client non trouvé (${custRes.status})`);
+                    if (!accRes.ok) throw new Error(`Comptes non trouvés (${accRes.status})`);
+
+                    this.customer = await custRes.json();
+                    this.accounts = await accRes.json();
+
+                } catch (e) {
+                    this.error = "Impossible de charger les données : " + e.message;
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async createAccount() {
+                if (!this.form.nom || this.form.nom.trim() === '') return;
+
+                this.creating = true;
+
+                try {
+                    const headers = {
+                        "Content-Type": "application/json",
+                        ...this.getAuthHeaders()
+                    };
+
+                    const res = await fetch('/api/accounts', {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            name: this.form.nom,
+                            type: this.form.type,
+                            amountCents: Math.round((this.form.balance || 0) * 100)
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const txt = await res.text();
+                        throw new Error(txt || "Échec création");
+                    }
+
+                    this.form = { nom: '', type: 'COURANT', balance: 0 };
+
+                    await this.loadData();
+
+                } catch (e) {
+                    alert("Erreur création : " + e.message);
+                } finally {
+                    this.creating = false;
+                }
+            }
+
+        };
+    }
+</script>
+
+</body>
+</html>

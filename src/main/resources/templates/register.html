@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Inscription</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}" />
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<body class="bg-light">
+<div class="container" style="max-width: 500px; margin-top: 80px;">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center">
+            <h4 class="mb-0">✨ Créer un compte</h4>
+        </div>
+
+        <div class="card-body" x-data="registerPage()">
+            <form @submit.prevent="register()">
+                <!-- Erreur -->
+                <div x-show="error" class="alert alert-danger" x-text="error"></div>
+
+                <!-- Prénom -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Prénom</label>
+                    <input
+                            type="text"
+                            class="form-control"
+                            x-model="form.firstName"
+                            required>
+                </div>
+
+                <!-- Nom -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nom</label>
+                    <input
+                            type="text"
+                            class="form-control"
+                            x-model="form.lastName"
+                            required>
+                </div>
+
+                <!-- Login -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Identifiant (email)</label>
+                    <input
+                            type="email"
+                            class="form-control"
+                            x-model="form.login"
+                            required>
+                </div>
+
+                <!-- Password -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Mot de passe</label>
+                    <input
+                            type="password"
+                            class="form-control"
+                            x-model="form.password"
+                            required
+                            minlength="6">
+                    <small class="text-muted">Minimum 6 caractères</small>
+                </div>
+
+                <!-- Confirm Password -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Confirmer le mot de passe</label>
+                    <input
+                            type="password"
+                            class="form-control"
+                            x-model="form.confirmPassword"
+                            required>
+                    <small x-show="form.password && form.confirmPassword && form.password !== form.confirmPassword"
+                           class="text-danger">
+                        Les mots de passe ne correspondent pas
+                    </small>
+                </div>
+
+                <!-- Submit -->
+                <button
+                        type="submit"
+                        class="btn btn-success w-100"
+                        :disabled="loading || form.password !== form.confirmPassword">
+                    <span x-show="loading" class="spinner-border spinner-border-sm me-2"></span>
+                    Créer mon compte
+                </button>
+            </form>
+
+            <hr class="my-4">
+
+            <div class="text-center">
+                <p class="text-muted mb-2">Déjà un compte ?</p>
+                <a href="/login" class="btn btn-outline-primary">Se connecter</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function registerPage() {
+        return {
+            form: {
+                firstName: '',
+                lastName: '',
+                login: '',
+                password: '',
+                confirmPassword: ''
+            },
+            loading: false,
+            error: null,
+
+            async register() {
+                if (this.form.password !== this.form.confirmPassword) {
+                    this.error = 'Les mots de passe ne correspondent pas';
+                    return;
+                }
+
+                this.loading = true;
+                this.error = null;
+
+                try {
+                    const res = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            firstName: this.form.firstName,
+                            lastName: this.form.lastName,
+                            login: this.form.login,
+                            password: this.form.password
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const text = await res.text();
+                        throw new Error(text || "Erreur lors de l'inscription");
+                    }
+
+                    // ✔ Réussite : redirection vers login
+                    window.location.href = "/login";
+
+                } catch (e) {
+                    this.error = e.message;
+                } finally {
+                    this.loading = false;
+                }
+            }
+
+        }
+    }
+</script>
+</body>
+</html>

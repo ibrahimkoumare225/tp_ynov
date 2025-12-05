@@ -1,0 +1,61 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm py-3 sticky-top"
+     th:fragment="navbar">
+    <div class="container-fluid">
+
+        <!-- Logo -->
+        <a class="navbar-brand fw-bold" th:href="@{/}">
+            📊 MyDashboard
+        </a>
+
+        <!-- Bouton mobile -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Menu -->
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link nav-animated" th:href="@{/}">Accueil</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link nav-animated" th:href="@{/list-customer}">Clients</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link nav-animated" th:href="@{/stocks}">Cours de bourse</a>
+                </li>
+            </ul>
+
+            <!-- Dropdown utilisateur -->
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#"
+                       id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+
+                        <!-- Icône utilisateur -->
+                        <i class="bi bi-person-circle fs-4 me-2"></i>
+
+                        <!-- Nom utilisateur -->
+                        <span th:text="${username != null} ? username : 'Utilisateur'"></span>
+                    </a>
+
+                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenu">
+                        <li><a class="dropdown-item" th:href="@{/profile}">👤 Profil</a></li>
+                        <li><a class="dropdown-item" th:href="@{/settings}">⚙️ Paramètres</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger fw-semibold" href="#" onclick="logout()">🚪 Déconnexion</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<script>
+    function logout() {
+        localStorage.removeItem("jwt");
+        localStorage.removeItem("customerId");
+        window.location.href = "/login";
+    }
+</script>

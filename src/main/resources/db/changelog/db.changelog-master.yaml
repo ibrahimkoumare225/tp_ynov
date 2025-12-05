@@ -1,0 +1,208 @@
+databaseChangeLog:
+
+  # ============================
+  # 001 - TABLE ACCOUNTS
+  # ============================
+  - changeSet:
+      id: 001-create-accounts-table
+      author: ibrahim-koumare
+      changes:
+        - createTable:
+            tableName: accounts
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(50)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: customerid
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: nom
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: amount_cents
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: accounts
+            indexName: idx_accounts_customerid
+            columns:
+              - column:
+                  name: customerid
+
+        - sql:
+            sql: "ALTER TABLE accounts ADD CONSTRAINT chk_balance_non_negative CHECK (amount_cents >= 0)"
+
+  # ============================
+  # 002 - TABLE CLIENTS
+  # ============================
+  - changeSet:
+      id: 002-create-clients-table
+      author: ibrahim-koumare
+      changes:
+        - createTable:
+            tableName: clients
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(50)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: last_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: first_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: clients
+            indexName: idx_clients_name
+            columns:
+              - column: { name: last_name }
+              - column: { name: first_name }
+
+        - addUniqueConstraint:
+            tableName: clients
+            columnNames: last_name, first_name
+            constraintName: uk_clients_full_name
+
+
+  # ============================
+  # 003 - TABLE USERS (AUTH)
+  # ============================
+  - changeSet:
+      id: 003-create-users-table
+      author: ibrahim-koumare
+      changes:
+
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(50)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: login
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: customer_id
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: users
+            indexName: idx_users_login
+            columns:
+              - column: { name: login }
+
+        - addForeignKeyConstraint:
+            baseTableName: users
+            baseColumnNames: customer_id
+            referencedTableName: clients
+            referencedColumnNames: id
+            constraintName: fk_users_customer
+            onDelete: CASCADE
+
+
+  # ============================
+  # 004 - TABLE STOCKS
+  # ============================
+  - changeSet:
+      id: 004-create-stocks-table
+      author: ibrahim
+      changes:
+        - createTable:
+            tableName: stocks
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(50)
+                  constraints:
+                    primaryKey: true
+
+              - column:
+                  name: symbol
+                  type: VARCHAR(20)
+
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+
+              - column:
+                  name: price
+                  type: DECIMAL(10,2)
+
+
+  # ============================
+  # 005 - INSERT INITIAL STOCK DATA
+  # ============================
+  - changeSet:
+      id: 005-insert-initial-stocks
+      author: ibrahim
+      changes:
+
+        - insert:
+            tableName: stocks
+            columns:
+              - column: { name: id, value: "AAPL-1" }
+              - column: { name: symbol, value: "AAPL" }
+              - column: { name: name, value: "Apple Inc." }
+              - column: { name: price, valueNumeric: 189.50 }
+
+        - insert:
+            tableName: stocks
+            columns:
+              - column: { name: id, value: "MSFT-1" }
+              - column: { name: symbol, value: "MSFT" }
+              - column: { name: name, value: "Microsoft Corp." }
+              - column: { name: price, valueNumeric: 312.75 }
+
+        - insert:
+            tableName: stocks
+            columns:
+              - column: { name: id, value: "TSLA-1" }
+              - column: { name: symbol, value: "TSLA" }
+              - column: { name: name, value: "Tesla Motors" }
+              - column: { name: price, valueNumeric: 231.20 }

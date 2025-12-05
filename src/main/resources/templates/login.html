@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}" />
+
+    <!-- IMPORTANT : Alpine doit être chargé AVANT ton script loginPage() -->
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+
+<body class="bg-light">
+<div class="container" style="max-width: 450px; margin-top: 100px;">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center">
+            <h4 class="mb-0">🔐 Connexion</h4>
+        </div>
+
+        <div class="card-body" x-data="loginPage()">
+            <form @submit.prevent="login()">
+
+                <!-- Erreur -->
+                <div x-show="error"
+                     class="alert alert-danger"
+                     x-text="error">
+                </div>
+
+                <!-- Login -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Identifiant</label>
+                    <input
+                            type="text"
+                            class="form-control"
+                            x-model="form.login"
+                            required
+                            placeholder="votre@email.com">
+                </div>
+
+                <!-- Password -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Mot de passe</label>
+                    <input
+                            type="password"
+                            class="form-control"
+                            x-model="form.password"
+                            required
+                            placeholder="••••••••">
+                </div>
+
+                <!-- Submit -->
+                <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                        :disabled="loading">
+                    <span
+                            x-show="loading"
+                            class="spinner-border spinner-border-sm me-2">
+                    </span>
+                    Se connecter
+                </button>
+            </form>
+
+            <hr class="my-4">
+
+            <div class="text-center">
+                <p class="text-muted mb-2">Pas encore de compte ?</p>
+                <a href="/register" class="btn btn-outline-success">Créer un compte</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ton script DOIT venir APRÈS Alpine -->
+<script>
+    function loginPage() {
+        return {
+            form: { login: '', password: '' },
+            loading: false,
+            error: null,
+
+            async login() {
+                this.loading = true;
+                this.error = null;
+
+                try {
+                    const res = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.form)
+                    });
+
+                    if (!res.ok) {
+                        const text = await res.text();
+                        throw new Error(text || 'Identifiants incorrects');
+                    }
+
+                    const data = await res.json();
+
+                    // Stocker le token
+                    localStorage.setItem('jwt', data.token);
+                    localStorage.setItem('customerId', data.customerId);
+
+                    // Redirection post-login
+                    window.location.href = '/list-customer';
+
+                } catch (e) {
+                    this.error = e.message;
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
